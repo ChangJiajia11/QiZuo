@@ -1,0 +1,42 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install pyinstaller>=6.0
+      - name: Run tests
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python -m unittest discover -s tests -t . -v
+      - name: Build QiZuo.exe
+        run: >-
+          python -m PyInstaller --onedir --windowed --noconfirm
+          --name QiZuo --icon app.ico --add-data "app.ico;."
+          --exclude-module numpy --exclude-module PIL._avif QiZuo.pyw
+      - name: Package zip
+        shell: pwsh
+        run: |
+          Copy-Item README.md, LICENSE, install_task.bat, remove_task.bat dist/QiZuo/
+          New-Item -ItemType Directory dist/QiZuo/docs | Out-Null
+          Copy-Item docs/screenshot.png dist/QiZuo/docs/
+          Compress-Archive -Path dist/QiZuo/* -DestinationPath QiZuo-win64.zip
+      - name: Upload to release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: QiZuo-win64.zip
