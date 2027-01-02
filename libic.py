@@ -16,9 +16,6 @@ import urllib.request
 from datetime import datetime
 from http.cookiejar import CookieJar
 
-from cryptography.hazmat.primitives import padding as _padding
-from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
-
 BASE = "https://library-ic.sdws.edu.cn"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/120.0 Safari/537.36")
@@ -54,6 +51,10 @@ def encrypt_password(password: str, salt: str) -> str:
     key = salt.encode("utf-8")
     if len(key) != 16:
         raise LibError("登录页加密盐长度异常（%d 字节，应为 16）" % len(key))
+    # 延迟导入 cryptography：仅登录加密时才加载（减少启动时的导入与磁盘读取）
+    from cryptography.hazmat.primitives import padding as _padding
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+
     padder = _padding.PKCS7(128).padder()
     body = padder.update((_rnd(64) + password).encode("utf-8")) + padder.finalize()
     enc = Cipher(algorithms.AES(key), modes.CBC(_rnd(16).encode("utf-8"))).encryptor()

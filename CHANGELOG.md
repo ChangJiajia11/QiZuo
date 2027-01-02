@@ -1,5 +1,13 @@
 # 更新日志
 
+## v1.0.1 · 2027-01-02
+
+### 性能（`QiZuo.exe` 启动约 1.7s → 1.2s）
+
+- `libic.py`：将 `cryptography` 延迟导入至 `encrypt_password()` 内，启动阶段不再加载加密库。
+- `gui.py`：新增 `_plain()`，将首屏路径中无圆角、无边框的纯透明 `CTkFrame` 容器替换为原生 `tk.Frame`（保持原有父子层级与背景色）。
+- `gui.py`：移除 `_center_window()` 中首帧前多余的 `update_idletasks()`。
+
 ## v1.0.0 · 2026-12-31
 
 首个公开版本（原名 SeatHelper，更名为「栖座 QiZuo」）。

@@ -645,7 +645,6 @@ class QiZuo(ctk.CTk):
 
     def _center_window(self, w, h):
         try:
-            self.update_idletasks()
             sw = self.winfo_screenwidth()
             sh = self.winfo_screenheight()
             x = max(20, (sw - w) // 2)
@@ -920,32 +919,37 @@ class QiZuo(ctk.CTk):
             padx=10,
         )
 
+    @staticmethod
+    def _plain(parent, bg, **kw):
+        """纯布局透明容器：用原生 tk.Frame 代替无圆角 CTkFrame，省掉 Canvas 开销。"""
+        return tk.Frame(parent, bg=bg, bd=0, highlightthickness=0, **kw)
+
     def _card(self, parent):
         outer = ctk.CTkFrame(parent, fg_color=CARD, corner_radius=12, border_width=1, border_color=LINE)
-        inner = ctk.CTkFrame(outer, fg_color="transparent")
+        inner = self._plain(outer, CARD)
         inner.pack(fill="both", expand=True, padx=18, pady=10)
         return outer, inner
 
     def _card_head(self, parent, title, desc=None):
         """卡片标题行：左侧标题 + 说明，右侧返回一个容器放按钮 / 徽章。"""
-        head = ctk.CTkFrame(parent, fg_color="transparent")
+        head = self._plain(parent, CARD)
         head.pack(fill="x")
-        left = ctk.CTkFrame(head, fg_color="transparent")
+        left = self._plain(head, CARD)
         left.pack(side="left", fill="x", expand=True)
         self._label(left, title, size=14, color=INK, bold=True).pack(anchor="w")
         if desc:
             self._label(left, desc, size=11, color=MUTED2).pack(anchor="w", pady=(1, 0))
-        right = ctk.CTkFrame(head, fg_color="transparent", width=1, height=1)
+        right = self._plain(head, CARD, width=1, height=1)
         right.pack(side="right")
         return right
 
     def _divider(self, parent, pady=8):
-        ctk.CTkFrame(parent, fg_color=LINE, height=1, corner_radius=0).pack(fill="x", pady=pady)
+        tk.Frame(parent, bg=LINE, height=1, bd=0, highlightthickness=0).pack(fill="x", pady=pady)
 
     # ---------- 界面构建 ----------
 
     def _build_ui(self):
-        root = ctk.CTkFrame(self, fg_color="transparent")
+        root = self._plain(self, BG)
         root.pack(fill="both", expand=True)
         root.columnconfigure(1, weight=1)
         root.rowconfigure(0, weight=1)
@@ -957,14 +961,14 @@ class QiZuo(ctk.CTk):
 
         main = ctk.CTkFrame(root, fg_color=BG, corner_radius=0)
         main.grid(row=0, column=1, sticky="nswe")
-        host = ctk.CTkFrame(main, fg_color="transparent")
+        host = self._plain(main, BG)
         host.pack(fill="both", expand=True, padx=24, pady=14)
         host.rowconfigure(0, weight=1)
         host.columnconfigure(0, weight=1)
         self._pages_host = host
         self.pages = {}
         for key, _num, _title in self.PAGES:
-            page = ctk.CTkFrame(host, fg_color="transparent")
+            page = self._plain(host, BG)
             page.grid(row=0, column=0, sticky="nsew")
             self.pages[key] = page
 
@@ -1008,7 +1012,7 @@ class QiZuo(ctk.CTk):
     # —— 侧边栏：品牌 / 今日状态 / 导航 / 系统状态 / 运行状态 ——
 
     def _build_sidebar(self, side):
-        brand = ctk.CTkFrame(side, fg_color="transparent")
+        brand = self._plain(side, SIDE)
         brand.pack(fill="x", padx=18, pady=(18, 12))
 
         logo_img = None
@@ -1036,7 +1040,7 @@ class QiZuo(ctk.CTk):
                 font=self._font(size=15, bold=True),
             ).pack(expand=True)
 
-        titles = ctk.CTkFrame(brand, fg_color="transparent")
+        titles = self._plain(brand, SIDE)
         titles.pack(side="left", fill="x", expand=True, padx=(12, 0))
         ctk.CTkLabel(
             titles, text="栖座", text_color=SIDE_INK,
@@ -1076,11 +1080,11 @@ class QiZuo(ctk.CTk):
         box.pack(fill="x", padx=14, pady=(0, 14))
         self.daily_accent = ctk.CTkFrame(box, fg_color=WARN, width=4, corner_radius=2)
         self.daily_accent.pack(side="left", fill="y", padx=(7, 0), pady=14)
-        inner = ctk.CTkFrame(box, fg_color="transparent")
+        inner = self._plain(box, SIDE_CARD)
         inner.pack(side="left", fill="both", expand=True, padx=(10, 12), pady=12)
 
         # 第一行：状态徽标（左）+ 保存时间（右）
-        top_row = ctk.CTkFrame(inner, fg_color="transparent")
+        top_row = self._plain(inner, SIDE_CARD)
         top_row.pack(fill="x")
         self.countdown_pill = self._badge(top_row, "", fg=SIDE_WARN, bg=SIDE_WARN_BG)
         self.countdown_pill.pack(side="left")
@@ -1088,7 +1092,7 @@ class QiZuo(ctk.CTk):
         self.daily_meta.pack(side="right")
 
         # 第二行：圆点 + 状态标题（占满整行，不再被保存时间挤压）
-        head = ctk.CTkFrame(inner, fg_color="transparent")
+        head = self._plain(inner, SIDE_CARD)
         head.pack(fill="x", pady=(8, 0))
         self.daily_dot = ctk.CTkLabel(head, text="●", width=12, height=22, text_color=WARN, font=self._font(size=9))
         self.daily_dot.pack(side="left")
@@ -1108,7 +1112,7 @@ class QiZuo(ctk.CTk):
         self.daily_desc.pack(anchor="w", pady=(5, 0))
 
         # 操作区：整行按钮，主操作在上、取消在下；取消按钮始终可见，未激活时灰色禁用
-        actions = ctk.CTkFrame(inner, fg_color="transparent")
+        actions = self._plain(inner, SIDE_CARD)
         actions.pack(fill="x", pady=(9, 0))
         self.daily_save_btn = self._button(
             actions, "去配置目标", self._daily_save_action, "primary", height=34, width=0, size=12
@@ -1122,8 +1126,8 @@ class QiZuo(ctk.CTk):
         self.hero_task_cta = self._label(inner, "", size=11, color=SIDE_WARN, bold=True, cursor="hand2")
         self.hero_task_cta.bind("<Button-1>", lambda _e: self._show_page("account"))
 
-        ctk.CTkFrame(inner, fg_color=SIDE_BORDER, height=1, corner_radius=0).pack(fill="x", pady=(10, 6))
-        last_head = ctk.CTkFrame(inner, fg_color="transparent")
+        tk.Frame(inner, bg=SIDE_BORDER, height=1, bd=0, highlightthickness=0).pack(fill="x", pady=(10, 6))
+        last_head = self._plain(inner, SIDE_CARD)
         last_head.pack(fill="x")
         self._label(last_head, "最近执行结果", size=10, color=SIDE_MUTED, bold=True).pack(side="left")
         self.last_time_label = self._label(last_head, "", size=10, color=SIDE_MUTED, family=MONO)
@@ -1192,16 +1196,16 @@ class QiZuo(ctk.CTk):
     def _build_side_system(self, side):
         box = ctk.CTkFrame(side, fg_color=SIDE_CARD, corner_radius=12, border_width=1, border_color=SIDE_BORDER)
         box.pack(fill="x", padx=14)
-        inner = ctk.CTkFrame(box, fg_color="transparent")
+        inner = self._plain(box, SIDE_CARD)
         inner.pack(fill="x", padx=12, pady=10)
 
-        r1 = ctk.CTkFrame(inner, fg_color="transparent")
+        r1 = self._plain(inner, SIDE_CARD)
         r1.pack(fill="x")
         self._label(r1, "计划任务", size=11, color=SIDE_MUTED).pack(side="left")
         self.task_badge = self._badge(r1, "", fg=SIDE_MUTED, bg=SIDE_HOVER)
         self.task_badge.pack(side="right")
 
-        r2 = ctk.CTkFrame(inner, fg_color="transparent")
+        r2 = self._plain(inner, SIDE_CARD)
         r2.pack(fill="x", pady=(6, 0))
         self._label(r2, "时钟偏移", size=11, color=SIDE_MUTED).pack(side="left")
         self.offset_btn = ctk.CTkButton(
@@ -1225,7 +1229,7 @@ class QiZuo(ctk.CTk):
         self.alert_bar = ctk.CTkFrame(
             main, fg_color="#FBE9E9", corner_radius=10, border_width=1, border_color="#EFC3C3"
         )
-        inner = ctk.CTkFrame(self.alert_bar, fg_color="transparent")
+        inner = self._plain(self.alert_bar, "#FBE9E9")
         inner.pack(fill="x", padx=14, pady=8)
         self.alert_text = self._label(inner, "", size=12, color=DANGER, wraplength=760)
         self.alert_text.pack(side="left", fill="x", expand=True)
@@ -1303,13 +1307,13 @@ class QiZuo(ctk.CTk):
         return sc
 
     def _page_header(self, page, title, subtitle):
-        head = ctk.CTkFrame(page, fg_color="transparent")
+        head = self._plain(page, BG)
         head.pack(fill="x", pady=(0, 10))
-        left = ctk.CTkFrame(head, fg_color="transparent")
+        left = self._plain(head, BG)
         left.pack(side="left", fill="x", expand=True)
         self._label(left, title, size=20, color=INK, bold=True).pack(anchor="w")
         self._label(left, subtitle, size=12, color=MUTED).pack(anchor="w", pady=(2, 0))
-        right = ctk.CTkFrame(head, fg_color="transparent", width=1, height=1)
+        right = self._plain(head, BG, width=1, height=1)
         right.pack(side="right")
         return right, head
 
@@ -1317,7 +1321,7 @@ class QiZuo(ctk.CTk):
 
     def _build_target_page(self, page):
         # 底部主操作条先 pack（side=bottom），避免被中间的弹性卡片挤掉
-        bar = ctk.CTkFrame(page, fg_color="transparent")
+        bar = self._plain(page, BG)
         bar.pack(side="bottom", fill="x")
         self.save_target_btn = self._button(bar, "保存并激活", self.save_target, "primary", height=42, width=132, size=14)
         self.save_target_btn.pack(side="left")
@@ -1340,7 +1344,7 @@ class QiZuo(ctk.CTk):
         self.guide_bar = ctk.CTkFrame(
             page, fg_color=WARN_SOFT, corner_radius=10, border_width=1, border_color="#EDD9B8"
         )
-        guide_inner = ctk.CTkFrame(self.guide_bar, fg_color="transparent")
+        guide_inner = self._plain(self.guide_bar, WARN_SOFT)
         guide_inner.pack(fill="x", padx=14, pady=8)
         self._label(
             guide_inner, "首次使用：请先填写学号与密码并保存，再回来配置目标座位", size=12, color=WARN
@@ -1351,7 +1355,7 @@ class QiZuo(ctk.CTk):
         # 房间（单行：标题 + 下拉 + 刷新）
         card, body = self._card(page)
         card.pack(fill="x", pady=(0, 8))
-        room_row = ctk.CTkFrame(body, fg_color="transparent")
+        room_row = self._plain(body, CARD)
         room_row.pack(fill="x")
         self._label(room_row, "房间", size=14, color=INK, bold=True, width=48).pack(side="left", padx=(0, 10))
         self.room_var = tk.StringVar()
@@ -1393,7 +1397,7 @@ class QiZuo(ctk.CTk):
 
         self.chain_well = ctk.CTkFrame(body, fg_color=SUBCARD, corner_radius=10, border_width=1, border_color=LINE)
         self.chain_well.pack(fill="x", pady=(10, 0))
-        self.chain_box = ctk.CTkFrame(self.chain_well, fg_color="transparent")
+        self.chain_box = self._plain(self.chain_well, SUBCARD)
         self.chain_box.pack(fill="x", padx=8, pady=7)
 
         # 预约时段
@@ -1404,7 +1408,7 @@ class QiZuo(ctk.CTk):
         self.slots_btn.pack()
         self.slots_well = ctk.CTkFrame(body, fg_color=SUBCARD, corner_radius=10, border_width=1, border_color=LINE)
         self.slots_well.pack(fill="x", pady=(10, 0))
-        self.slots_box = ctk.CTkFrame(self.slots_well, fg_color="transparent")
+        self.slots_box = self._plain(self.slots_well, SUBCARD)
         self.slots_box.pack(fill="x", padx=8, pady=7)
 
         # 明日执行预览（弹性填充；日期 / 座位 / 时段三列摘要）
@@ -1413,7 +1417,7 @@ class QiZuo(ctk.CTk):
         head_right = self._card_head(body, "明日执行预览")
         self.plan_badge = self._badge(head_right, "今晚不提交", fg=WARN, bg=WARN_SOFT)
         self.plan_badge.pack()
-        cols = ctk.CTkFrame(body, fg_color="transparent")
+        cols = self._plain(body, CARD)
         cols.pack(fill="x", pady=(8, 0))
         cols.columnconfigure(0, weight=0)
         cols.columnconfigure(1, weight=2)
@@ -1429,9 +1433,9 @@ class QiZuo(ctk.CTk):
         self.plan_slots = self._label(cols, "—", size=11, color=MUTED, wraplength=250)
         self.plan_slots.grid(row=1, column=2, sticky="nw")
         # 卡片随窗口拉高时，底部锚一行状态提示，避免下半截全是空白
-        foot = ctk.CTkFrame(body, fg_color="transparent")
+        foot = self._plain(body, CARD)
         foot.pack(side="bottom", fill="x", pady=(10, 0))
-        ctk.CTkFrame(foot, fg_color=LINE, height=1, corner_radius=0).pack(fill="x", pady=(0, 8))
+        tk.Frame(foot, bg=LINE, height=1, bd=0, highlightthickness=0).pack(fill="x", pady=(0, 8))
         self.plan_hint = self._label(foot, "", size=11, color=MUTED2, wraplength=640)
         self.plan_hint.pack(anchor="w")
         self._wrap_labels += [(self.plan_seats, 0.42, 180), (self.plan_slots, 0.30, 140),
@@ -1696,7 +1700,7 @@ class QiZuo(ctk.CTk):
                 ).pack(anchor="w", padx=4, pady=6)
             else:
                 # 两列紧凑排布，多于 4 个时给出提示
-                grid = ctk.CTkFrame(box, fg_color="transparent")
+                grid = self._plain(box, SUBCARD)
                 grid.pack(fill="x")
                 grid.columnconfigure(0, weight=1, uniform="slotcol")
                 grid.columnconfigure(1, weight=1, uniform="slotcol")
@@ -1869,7 +1873,7 @@ class QiZuo(ctk.CTk):
             ).pack(anchor="w", padx=4, pady=6)
             return
 
-        grid = ctk.CTkFrame(box, fg_color="transparent")
+        grid = self._plain(box, SUBCARD)
         grid.pack(fill="x")
         cols = 3
         for c in range(cols):
